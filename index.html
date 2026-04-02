@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>REDSEC // TASK FORCE FEED</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0c0f;--panel:#0f1318;--border:rgba(255,255,255,.07);
+  --maciek:#4fc3f7;--maliniak:#ef5350;--kuba:#ffa726;--misiek:#66bb6a;
+  --enemy:#9e9e9e;--kill:#ef5350;--revive:#66bb6a;--gold:#ffd54f;--purple:#c77dff;
+  --dim:rgba(255,255,255,.3);--dimmer:rgba(255,255,255,.15);
+}
+body{font-family:'Barlow',sans-serif;background:var(--bg);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:clamp(12px,3vw,32px) clamp(10px,3vw,20px) 40px;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");opacity:.4}
+.wrap{position:relative;z-index:1;width:100%;max-width:860px}
+.top-hud{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:10px;flex-wrap:wrap}
+.hud-logo{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:clamp(1rem,4vw,1.5rem);letter-spacing:5px;color:#fff;display:flex;align-items:center;gap:8px}
+.hud-logo .dot{width:7px;height:7px;border-radius:50%;background:var(--kill);box-shadow:0 0 8px var(--kill);animation:blink 1.4s step-end infinite}
+.hud-logo span{color:var(--kill)}
+.hud-right{display:flex;align-items:center;gap:12px}
+.live-badge{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:.75rem;letter-spacing:3px;color:var(--kill);border:1px solid var(--kill);padding:3px 9px;animation:blink 1.4s step-end infinite}
+.round-info{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:.78rem;letter-spacing:2px;color:var(--dim)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.location-bar{background:var(--panel);border:1px solid var(--border);border-left:3px solid var(--gold);padding:9px 16px;margin-bottom:14px;display:flex;align-items:center;gap:10px;overflow:hidden}
+.loc-label{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:.7rem;letter-spacing:3px;color:var(--gold);white-space:nowrap;flex-shrink:0}
+.loc-name{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:clamp(.95rem,3vw,1.2rem);letter-spacing:3px;color:#fff}
+.loc-sub{font-family:'Barlow Condensed',sans-serif;font-size:.68rem;letter-spacing:2px;color:var(--dimmer);margin-left:auto;white-space:nowrap;padding-left:10px}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(5px,1.5vw,10px);margin-bottom:14px}
+.stat-card{background:var(--panel);border:1px solid var(--border);padding:clamp(9px,2vw,14px) clamp(8px,2vw,12px);position:relative}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.stat-card.m::before{background:var(--maciek)}.stat-card.ml::before{background:var(--maliniak)}.stat-card.k::before{background:var(--kuba)}.stat-card.ms::before{background:var(--misiek)}
+.stat-nick{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:clamp(.72rem,2.2vw,.95rem);letter-spacing:2px;margin-bottom:7px}
+.stat-card.m .stat-nick{color:var(--maciek)}.stat-card.ml .stat-nick{color:var(--maliniak)}.stat-card.k .stat-nick{color:var(--kuba)}.stat-card.ms .stat-nick{color:var(--misiek)}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px}
+.stat-item{text-align:center}
+.stat-val{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:clamp(1.1rem,3vw,1.6rem);color:#fff;line-height:1;display:block;transition:transform .15s}
+.stat-val.bump{transform:scale(1.35)}
+.stat-lbl{font-size:clamp(.54rem,1.3vw,.62rem);color:var(--dimmer);letter-spacing:1px;font-family:'Barlow Condensed',sans-serif;font-weight:600}
+.stat-k{color:var(--kill)!important}.stat-d{color:var(--dimmer)!important}.stat-r{color:var(--revive)!important}
+.btn-area{display:flex;flex-direction:column;align-items:center;margin-bottom:14px;gap:8px}
+.btn-row{display:flex;gap:8px;width:100%}
+.click-btn{font-family:'Barlow Condensed',sans-serif;font-weight:800;letter-spacing:3px;padding:14px 20px;background:var(--panel);border:2px solid rgba(255,255,255,.15);color:#fff;cursor:pointer;transition:all .2s;clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);white-space:nowrap}
+.click-btn:hover{border-color:rgba(255,255,255,.4);background:rgba(255,255,255,.06)}
+.click-btn:active{transform:scale(.97)}
+.click-btn.primary{font-size:clamp(1rem,3.5vw,1.15rem);flex:1}
+.click-btn.secondary{font-size:clamp(.82rem,2.5vw,.95rem);padding:14px 18px}
+.press-hint{font-family:'Barlow Condensed',sans-serif;font-size:.68rem;letter-spacing:2px;color:var(--dimmer)}
+.feed-header{display:flex;align-items:center;justify-content:space-between;padding:0 4px;margin-bottom:6px}
+.feed-title{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:.68rem;letter-spacing:4px;color:var(--dimmer)}
+.feed-count{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:.68rem;letter-spacing:2px;color:var(--dimmer)}
+.feed{display:flex;flex-direction:column;gap:3px;min-height:200px}
+.frow{display:flex;align-items:center;background:rgba(255,255,255,.022);border:1px solid transparent;border-left:3px solid transparent;padding:clamp(6px,1.5vw,9px) clamp(9px,2vw,14px);animation:rowIn .28s cubic-bezier(.22,1,.36,1);position:relative;overflow:hidden}
+.frow:hover{background:rgba(255,255,255,.04)}
+@keyframes rowIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+.frow.flash::after{content:'';position:absolute;inset:0;background:rgba(255,255,255,.06);animation:flashOut .4s ease forwards}
+@keyframes flashOut{from{opacity:1}to{opacity:0}}
+.frow.kill{border-left-color:var(--kill)}.frow.revive{border-left-color:var(--revive)}.frow.death{border-left-color:rgba(158,158,158,.4)}.frow.info{border-left-color:var(--gold)}.frow.squad{border-left-color:var(--purple);background:rgba(199,125,255,.035)}.frow.voice{border-left-color:transparent}
+.frow-time{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:.68rem;color:var(--dimmer);min-width:38px;margin-right:10px;letter-spacing:1px;flex-shrink:0}
+.frow-icon{font-size:clamp(.8rem,2vw,.95rem);margin-right:9px;flex-shrink:0;width:18px;text-align:center}
+.frow-body{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:clamp(.85rem,2.5vw,1rem);letter-spacing:.5px;color:rgba(255,255,255,.75);flex:1;line-height:1.35}
+.nm{font-weight:800;letter-spacing:1px}
+.nm.m{color:var(--maciek)}.nm.ml{color:var(--maliniak)}.nm.k{color:var(--kuba)}.nm.ms{color:var(--misiek)}.nm.e{color:var(--enemy)}
+.tx-gold{color:var(--gold)}.tx-dim{color:var(--dim)}.tx-purple{color:var(--purple)}.tx-kill{color:var(--kill)}
+.match-sep{padding:7px 0;text-align:center;font-family:'Barlow Condensed',sans-serif;font-size:.68rem;letter-spacing:4px;color:rgba(255,255,255,.15);border-top:1px solid rgba(255,255,255,.07);border-bottom:1px solid rgba(255,255,255,.07);margin:3px 0}
+.toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(0);background:rgba(10,12,15,.95);border:2px solid var(--gold);padding:16px 30px;font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:clamp(1.2rem,5vw,2rem);letter-spacing:5px;color:#fff;text-align:center;pointer-events:none;z-index:999;transition:transform .3s cubic-bezier(.34,1.56,.64,1),opacity .3s;opacity:0;max-width:90vw}
+.toast.show{transform:translate(-50%,-50%) scale(1);opacity:1}
+@media(max-width:600px){.stats-row{grid-template-columns:repeat(2,1fr)}.loc-sub{display:none}.hud-logo{font-size:.95rem;letter-spacing:3px}}
+@media(max-width:380px){.frow-time{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top-hud">
+    <div class="hud-logo"><div class="dot"></div>RED<span>SEC</span> // TASK FORCE LOG</div>
+    <div class="hud-right">
+      <div class="live-badge">● LIVE</div>
+      <div class="round-info" id="match-label">MATCH #1</div>
+    </div>
+  </div>
+  <div class="location-bar">
+    <div class="loc-label">SEKTOR</div>
+    <div class="loc-name" id="loc-name">POLE GOLFOWE</div>
+    <div class="loc-sub" id="loc-sub">NASZE TERYTORIUM • SECURED</div>
+  </div>
+  <div class="stats-row">
+    <div class="stat-card m"><div class="stat-nick">MACIEK</div><div class="stat-grid">
+      <div class="stat-item"><span class="stat-val stat-k" id="s-m-k">0</span><span class="stat-lbl">K</span></div>
+      <div class="stat-item"><span class="stat-val stat-d" id="s-m-d">0</span><span class="stat-lbl">D</span></div>
+      <div class="stat-item"><span class="stat-val stat-r" id="s-m-r">0</span><span class="stat-lbl">R</span></div>
+    </div></div>
+    <div class="stat-card ml"><div class="stat-nick">MALINIAK</div><div class="stat-grid">
+      <div class="stat-item"><span class="stat-val stat-k" id="s-ml-k">0</span><span class="stat-lbl">K</span></div>
+      <div class="stat-item"><span class="stat-val stat-d" id="s-ml-d">0</span><span class="stat-lbl">D</span></div>
+      <div class="stat-item"><span class="stat-val stat-r" id="s-ml-r">0</span><span class="stat-lbl">R</span></div>
+    </div></div>
+    <div class="stat-card k"><div class="stat-nick">KUBA</div><div class="stat-grid">
+      <div class="stat-item"><span class="stat-val stat-k" id="s-k-k">0</span><span class="stat-lbl">K</span></div>
+      <div class="stat-item"><span class="stat-val stat-d" id="s-k-d">0</span><span class="stat-lbl">D</span></div>
+      <div class="stat-item"><span class="stat-val stat-r" id="s-k-r">0</span><span class="stat-lbl">R</span></div>
+    </div></div>
+    <div class="stat-card ms"><div class="stat-nick">MISIEK</div><div class="stat-grid">
+      <div class="stat-item"><span class="stat-val stat-k" id="s-ms-k">0</span><span class="stat-lbl">K</span></div>
+      <div class="stat-item"><span class="stat-val stat-d" id="s-ms-d">0</span><span class="stat-lbl">D</span></div>
+      <div class="stat-item"><span class="stat-val stat-r" id="s-ms-r">0</span><span class="stat-lbl">R</span></div>
+    </div></div>
+  </div>
+  <div class="btn-area">
+    <div class="btn-row">
+      <button class="click-btn primary" onclick="handleClick()">[ NASTĘPNA AKCJA ]</button>
+      <button class="click-btn secondary" onclick="hardReset()">RESET</button>
+    </div>
+    <span class="press-hint">spacja / → / enter też działa • nowe na górze</span>
+  </div>
+  <div class="feed-header">
+    <div class="feed-title">COMBAT LOG — NOWE NA GÓRZE</div>
+    <div class="feed-count" id="feed-count">0 EVENTS</div>
+  </div>
+  <div class="feed" id="feed"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════════ */
+const W    = (t, w = 1) => ({ text: t, weight: w });
+const rand = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const ch   = (p = 1)  => Math.random() < p;
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const f    = (...a)  => a.flat().filter(Boolean);
+const pickOther = who => pick(['m','ml','k','ms'].filter(p => p !== who));
+
+function pw(list) {
+  if (!list?.length) return null;
+  const tot = list.reduce((s, i) => s + (i.weight ?? 1), 0);
+  let r = Math.random() * tot;
+  for (const x of list) { r -= (x.weight ?? 1); if (r <= 0) return x; }
+  return list[list.length - 1];
+}
+
+/* ═══════════════════════════════════════════
+   ANTI-REPEAT
+   AR_V_MAX = 10 — last 10 voice lines per key blocked
+   AR_N_MAX = 5  — last 5 narrator lines per pool blocked
+═══════════════════════════════════════════ */
+const AR_VOICE  = {};   // key → text[]
+const AR_NAR    = {};   // pool → text[]
+const AR_SCENES = [];
+const AR_V_MAX  = 10;
+const AR_N_MAX  = 5;
+const AR_S_MAX  = 4;
+
+function pwAR(list, key, maxLen = AR_V_MAX) {
+  if (!list?.length) return null;
+  const rec   = AR_VOICE[key] ?? [];
+  const avail = list.filter(i => !rec.includes(i.text));
+  const item  = pw(avail.length >= 2 ? avail : list);
+  if (item) {
+    if (!AR_VOICE[key]) AR_VOICE[key] = [];
+    AR_VOICE[key].push(item.text);
+    if (AR_VOICE[key].length > maxLen) AR_VOICE[key].shift();
+  }
+  return item;
+}
+
+function pwNAR(list, pool) {
+  if (!list?.length) return null;
+  const rec   = AR_NAR[pool] ?? [];
+  const avail = list.filter(i => !rec.includes(i.text));
+  const item  = pw(avail.length >= 2 ? avail : list);
+  if (item) {
+    if (!AR_NAR[pool]) AR_NAR[pool] = [];
+    AR_NAR[pool].push(item.text);
+    if (AR_NAR[pool].length > AR_N_MAX) AR_NAR[pool].shift();
+  }
+  return item;
+}
+
+const markScene = id => { AR_SCENES.push(id); if (AR_SCENES.length > AR_S_MAX) AR_SCENES.shift(); };
+const wasRecent = id => AR_SCENES.includes(id);
+
+/* ═══════════════════════════════════════════
+   LOCATIONS
+═══════════════════════════════════════════ */
+const LOCS = {
+  golf:         { name:'POLE GOLFOWE',       sub:'NASZE TERYTORIUM • SECURED',    owned:'NASZE pole golfowe' },
+  our_radars:   { name:'NASZE RADARY',        sub:'SEKTOR PÓŁNOCNY • SECURED',     owned:'NASZE radary' },
+  their_radars: { name:'ICH RADARY',          sub:'SEKTOR WSCHODNI • CONTESTED',   owned:'NASZE "ich" radary' },
+  build:        { name:'BUDOWA',              sub:'CENTRUM • UNDER FIRE',          owned:'NASZA budowa' },
+  lighthouse:   { name:'LATARNIA',            sub:'STREFA PRZYBRZEŻNA • SECURED',  owned:'NASZA latarnia' },
+  city:         { name:'FORT LYNDON — CITY',  sub:'SEKTOR MIEJSKI • HOT ZONE',     owned:'NASZE miasto' },
+};
+const lname  = k => LOCS[k]?.name  ?? 'NIEZNANA';
+const lowned = k => LOCS[k]?.owned ?? 'NASZE miejsce';
+
+function fill(text, ctx = {}) {
+  return text
+    .replaceAll('{loc}',      ctx.loc ? lname(ctx.loc) : '')
+    .replaceAll('{ownedLoc}', ctx.loc ? lowned(ctx.loc) : 'NASZE miejsce')
+    .replaceAll('{enemy}',    ctx.enemy ?? ename())
+    .replaceAll('{dist}',     String(ctx.dist ?? rand(80, 440)));
+}
+
+/* ═══════════════════════════════════════════
+   ENEMY NAMES
+═══════════════════════════════════════════ */
+const EN = {
+  mA:['RAVEN','GHOST','VIPER','REAPER','FALCON','SPECTER','WOLF','PHANTOM','VECTOR','NOMAD','MANTIS','COBRA','DELTA','HYDRA'],
+  mB:['47','77','88','204','A1','R6','9K','PL','CZ','X','007','13'],
+  sw:['xPeekAbuserx','HeadglitchPL','KretNaDachu','RadarRat','FortLyndonDemon','SlideCancelPL','MokraLatarnia','StrefowySzczur','GolfowyKat','DronowyPotwor','SnajperZKrzaka','NoRecoilPL','CampingSimulator','WallbangKing_PL'],
+  gA:['Cichy','Mokry','Nocny','Krzywy','Zepsuty','Brudny','Cwany','Strefowy','Dachowy','Szary','Lewy','Głodny'],
+  gB:['Bóbr','Kret','Snajper','Pilot','Szczur','Kozak','Dron','Typ','Wilk','Ninja','Lis'],
+};
+const ename = () => {
+  const r = Math.random();
+  if (r < .34) return `${pick(EN.mA)}_${pick(EN.mB)}`;
+  if (r < .68) return pick(EN.sw);
+  return `${pick(EN.gA)}${pick(EN.gB)}`;
+};
+
+/* ═══════════════════════════════════════════
+   VOICE BANK — CHARACTER-SPECIFIC LINES
+═══════════════════════════════════════════ */
+const PL = { m:'MACIEK', ml:'MALINIAK', k:'KUBA', ms:'MISIEK' };
+
+const VB = {
+  m: {
+    intro: [
+      W('dobra, Maliniak lewy flank, Misiek za mną, Kuba— Kuba gdzie jesteś', 5),
+      W('lądujemy razem, nie rozjeżdżajcie się', 3),
+      W('gramy blisko siebie od pierwszej sekundy', 2),
+      W('najpierw sektor, potem zabawa', 1),
+      W('jasno: loot, pozycja, fight. w tej kolejności', 2),
+    ],
+    plan: [
+      W('Kuba, rotujemy na radary', 4),
+      W('dobra, Maliniak weź drona, sprawdzamy pozycje', 4),
+      W('idziemy na budowę, szybko, strefa nas dopadnie', 4),
+      W('słuchajcie planu — Maliniak snajper z dachu, Kuba hold dół, Misiek—', 4),
+      W('rotujemy teraz, zostawcie już te skrzynki', 3),
+      W('gramy pod strefę, nie pod highlight', 2),
+      W('trzymamy lewą stronę i nie pchamy solo', 2),
+      W('najpierw info, potem strzały', 2),
+      W('weźmy pozycję zanim zaczniemy się pruć', 2),
+      W('nie oddalajcie się, zaraz będzie kontakt', 2),
+      W('to jest fight do wygrania, ale nie do przepalenia', 1),
+    ],
+    contact: [
+      W('kontakt z lewej', 3),
+      W('dwóch na dachu, jeden niżej', 2),
+      W('mam ich oznaczonych', 3),
+      W('jeden za osłoną, poczekaj', 2),
+      W('ten z prawej jest do zdjęcia', 2),
+      W('spokojnie, oni wyjdą', 2),
+      W('ten co się wychyla, zaraz leży', 2),
+    ],
+    warnMisiek: [
+      W('Misiek nie—', 6),
+      W('Misiek poczekaj na—', 5),
+      W('Misiek, nie sam', 3),
+      W('Misiek, sekunda, jeszcze nie teraz', 3),
+      W('Misiek wróć tu na chwilę', 2),
+      W('Misiek, trzymaj pozycję—', 2),
+    ],
+    deadpan: [
+      W('…to faktycznie pomogło', 5),
+      W('…dobra', 5),
+      W('klasycznie', 3),
+      W('czemu mnie to nie dziwi', 2),
+      W('to było głupie, ale działa', 2),
+      W('nie pytam, lecimy dalej', 2),
+      W('jakoś znowu żyjemy', 1),
+    ],
+    surprisedApprove: [
+      W('dobra, to był akurat dobry dojazd', 3),
+      W('no i proszę', 2),
+      W('tak, o to mi chodziło, tylko nie w ten sposób', 2),
+      W('dobra, tym razem uznaję', 1),
+      W('nie rozumiem jak, ale działa', 2),
+    ],
+    react: [
+      W('Kuba, ammo masz pod nogą', 4),
+      W('Maliniak, callout wcześniej', 3),
+      W('dobra, reset mentalny', 3),
+      W('jakoś to odkręcimy', 2),
+      W('nie panikujcie, oni też są do zrobienia', 2),
+    ],
+    win: [
+      W('dobra robota', 3), W('czysto', 2), W('zamknięte', 2),
+      W('tak się to robi', 1), W('jak słuchacie, to działa', 1),
+    ],
+  },
+
+  ml: {
+    neutral: [
+      W('ano', 6), W('ano, lecę', 4),
+      W('dawajcie, będzie strzelanie', 3),
+      W('tu pachnie kilem', 2),
+      W('nudno coś, postrzelałbym', 4),
+      W('kiedy zaczniemy strzelać?', 2),
+      W('ta spokojność mnie niepokoi', 1),
+    ],
+    droneStart: [
+      W('odpalam drona!', 5),
+      W('odpalam drona, patrzę co tam siedzi', 3),
+      W('lecę dronem, dajcie mi sekundę', 2),
+      W('sprawdzam ich z góry', 1),
+    ],
+    droneSpot: [
+      W('mam trzech za budą', 4), W('oznaczeni, możecie pruć', 4),
+      W('jeden na dole, dwóch wyżej', 2), W('mam go na dronie', 3),
+      W('ten z prawej jest miękki', 2), W('dobra, są wystawieni', 1),
+      W('widzę całego squada, gotowi?', 2),
+    ],
+    push: [
+      W('Dawajcie furkę i podjeżdżamy ich', 5),
+      W('JEDZIEMY GO DAWAJ DAWAJ', 5),
+      W('podjeżdżam typa', 4), W('wchodzę mu pod pysk', 3),
+      W('mam go, wchodzę!', 2), W('skracać dystans, skracać!', 2),
+    ],
+    react: [
+      W('nedobre novynky', 6),
+      W('nedobre novynky — trzeci się chowa', 4),
+      W('nedobre novynky Misiek, ich tam trzech', 4),
+      W('nedobre novynky, ktoś mnie podniesie', 4),
+      W('trochę za daleko poleciałem', 2),
+      W('zabrakło pół sekundy', 1),
+    ],
+    hype: [
+      W('DAWAJ MISIEK!', 3), W('ano, dobrze!', 2),
+      W('no i pięknie', 2), W('o to chodziło!', 1),
+    ],
+    win: [
+      W('ano', 4), W('ładnie', 2),
+      W('to był piękny push', 2), W('tak się gra', 1),
+    ],
+  },
+
+  k: {
+    // Kuba in intro — no loot yet, just general readiness
+    introComment: [
+      W('dobra, lecę', 3), W('gotowy', 2),
+      W('mam ammo, mam broń', 2),
+      W('pierwsza skrzynka jest moja, bo tak', 2),
+      W('gdzie idziemy?', 2),
+    ],
+    loot: [
+      W('zaraz, tu jest skrzynka', 5),
+      W('chwila, szukam skrzynek', 4),
+      W('tu jest jeszcze jedna, sekundę', 4),
+      W('sekunda, lootuję', 3),
+      W('dajcie mi 10 sekund', 2),
+      W('to pole golfowe jest dziwnie zaprojektowane serio', 3),
+      W('coś tu jest na pewno, dajcie chwilę', 3),
+    ],
+    frustration: [
+      W('KURWAAAA', 5), W('ja pierdolę to pojeb jest jakiś', 5),
+      W('kurwa cheater', 5), W('ja pierdolę jakiego ja mam zeza', 5),
+      W('to nie moja wina', 4), W('ja go nie widziałem', 4),
+      W('ta broń jest tragiczna', 3),
+      W('to jest jakiś pojeb z wysokim levelem', 3),
+      W('jak on mnie trafił?', 3),
+      W('jakiego ja mam dziś zeza, no ja pierdolę', 2),
+      W('to jest zjebane serio', 2), W('to przez ping', 2),
+      W('oczywiście, że akurat on mnie widział', 2),
+      W('ta mapa jest zepsuta', 1), W('…', 1),
+    ],
+    utility: [
+      W('ktoś ma ammo?', 5),
+      W('ktoś ma ammo? bo mam wyrzutnię', 4),
+      W('Misiek rzuć torbę jak możesz', 3),
+      W('mam wyrzutnię, spróbuję w UAV', 3),
+      W('dajcie ammo, nie mam co strzelać', 3),
+      W('mam rakietę, odsuńcie się', 1),
+    ],
+    reviveComplaint: [
+      W('dobra, podnoszę was', 3),
+      W('ja pierdolę, oczywiście ja was muszę zbierać', 3),
+      W('wstań i nie biegnij znowu od razu', 2),
+      W('podnoszę, ale to ostatni raz', 2),
+      W('Maliniak powiedz następnym razem że lecisz, co to jest', 4),
+      W('no i teraz ja muszę ratować', 2), W('znowu ja. zawsze ja', 2),
+    ],
+    win: [
+      // No stat-specific lines ("dwie osoby dzisiaj" gone)
+      W('NO! WIDZIELIŚCIE?!', 5),
+      W('NO! KURWA TAK!', 4),
+      W('dobra, tym razem zasłużenie', 2),
+      W('dobra ale inne pole następnym razem', 3),
+    ],
+  },
+
+  ms: {
+    intro: [
+      W('LETS GO PANOWIE', 5), W('LETS GO!', 4),
+      W('dobra, lecimy z tym', 3), W('gramy dla vibu', 2),
+      W('czuję dobry mecz', 2), W('mamy to, panowie', 1),
+    ],
+    push: [
+      W('PODJEŻDŻAM!', 7),
+      W('PODJEŻDŻAM na tych przy radarze!', 5),
+      W('lecę do nich od dołu', 4),
+      W('wchodzę im pod nos', 3), W('jadę po niego', 3),
+      W('dobra, robię akcję', 2),
+      W('RPG w okno i wchodzę', 1),
+      W('to wygląda na dobry zły pomysł', 1),
+    ],
+    flank: [
+      W('zachodzę od tyłu', 5), W('idę im od flanki', 4),
+      W('obchodzę ich od prawej', 4), W('lecę im od tyłu', 4),
+      W('flankuję, dajcie mi 5 sekund', 3),
+      W('obejdę ich od lewej', 3),
+      W('oni mnie nie widzą, zaraz będę za nimi', 2),
+    ],
+    pushSuccess: [
+      W('mam jednego!', 4), W('leży jeden!', 4),
+      W('dobiłem go!', 4), W('weszło, kurwa, weszło!', 3),
+      W('jednego pchnąłem, lecę po drugiego!', 3),
+      W('dojazd siadł!', 2), W('i leży!', 3),
+    ],
+    support: [
+      W('mam! rzucam!', 4), W('mam ammo, rzucam', 4),
+      W('mam torbę', 3), W('ammo pod nogi', 2),
+      W('nie wiem czemu mam RPG, ale mam', 2), W('łap, rzucam', 3),
+    ],
+    downed: [
+      W('leżę, ktoś podniesie?', 6),
+      W('leżę znowu, przepraszam', 5),
+      W('LEŻĘ! ale kil mam!', 5),
+      W('leżę. ale ich pozycja jest właśnie tam gdzie podjeżdżałem', 4),
+      W('dobra, to nie wyszło', 2),
+      W('minimalnie przesadziłem', 2),
+      W('to było bardzo filmowe', 1),
+    ],
+    downedAfterWarn: [
+      W('leżę, podniesiecie mnie?', 6),
+      W('no dobra, leżę', 4),
+      W('przepraszam, za wcześnie', 3),
+      W('leżę, ale pomogłem mentalnie', 2),
+    ],
+    win: [
+      W('I JESZCZE RAZ!', 5), W('LETS GOOOO', 4),
+      W('pięknie panowie', 2), W('to był meczyk', 2),
+      W('następny też bierzemy', 1),
+    ],
+  },
+};
+
+/* ═══════════════════════════════════════════
+   GENERAL CALLOUT BANK (cross-player lines)
+   Used via helper chain functions below
+═══════════════════════════════════════════ */
+const GB = {
+  contact: [
+    W('MAM KONTAKT Z LEWEJ', 6), W('mam kontakt z prawej', 5),
+    W('kontakt na mnie', 5), W('kontakt przed nami', 4),
+    W('mam dwóch', 3), W('mam ruch na dachu', 3),
+    W('blisko, blisko', 2), W('jeden przy aucie', 2),
+    W('mam ich pod sobą', 1),
+  ],
+  questionWhere: [
+    W('GDZIE?', 7), W('gdzie dokładnie?', 5),
+    W('który kąt?', 3), W('wyżej czy niżej?', 2),
+    W('lewo czy prawo?', 1),
+  ],
+  answerImmediate: [
+    W('PRZED TOBĄ!', 8), W('DOSŁOWNIE PRZED TOBĄ!', 5),
+    W('na twoim ekranie!', 3), W('przed tobą, przy murku!', 2),
+    W('na nosie go masz!', 1),
+  ],
+  answerSpecific: [
+    W('lewa strona, za budą', 4), W('prawa, przy aucie', 4),
+    W('dach, środek', 3), W('dół, pod tobą', 3),
+    W('za kamieniem na pingu', 2), W('w oknie, drugie piętro', 2),
+    W('na schodach', 1), W('przy wejściu od strefy', 1),
+    W('za tą niską osłoną', 1),
+  ],
+  panicOnMe: [
+    W('NA MNIE NA MNIE!', 8), W('na mnie, blisko!', 5),
+    W('wchodzi mi!', 4), W('jeden mi siadł na ryj!', 3),
+    W('o chuju złoty', 7), W('close, close, close!', 2),
+    W('mam dwóch na mordzie!', 2),
+  ],
+  going: [
+    W('IDĘ', 8), W('lecę do ciebie', 5),
+    W('mam cię, idę', 4), W('wchodzę', 4),
+    W('trzymaj go, idę', 3), W('już jestem', 2), W('dociągam', 1),
+  ],
+  cantSee: [
+    W('nie widzę go', 8), W('zgubiłem go', 4),
+    W('zniknął mi', 4), W('gdzie on jest kurwa', 3),
+    W('straciłem visual', 2),
+  ],
+  microFight: [
+    W('jeden pękł', 5), W('jeden bez kevów', 5),
+    W('one shot, one shot', 4), W('resi typa!', 4),
+    W('ładuję', 4), W('peekuje', 3), W('cofnął się', 2),
+    W('wchodzi na dach', 1),
+  ],
+  armorNeed: [
+    W('ma ktoś kevy?', 8), W('potrzebuję kevów', 5),
+    W('ma ktoś płytę?', 5), W('mam zero kevów', 4),
+    W('po resie jestem goły', 3), W('bez płyt jestem', 2),
+  ],
+  armorGive: [
+    W('mam, zrzucam', 6), W('mam jedną, bierz', 5),
+    W('kevy pod nogi', 4), W('bierz te kevy', 2),
+    W('zrzuciłem ci armor', 3),
+  ],
+  reaction: [
+    W('dobry', 4), W('pięknie', 4), W('siadł', 3),
+    W('ładnie', 3), W('o to chodzi', 2), W('elegancko', 1),
+    W('no dobra', 2),
+  ],
+  postKill: [
+    W('TFU NA NICH', 6), W('dobrze mu tak', 2),
+    W('jeden mniej', 2), W('sprzątnięty', 1),
+  ],
+  postWipe: [
+    W('TFU NA NICH', 7), W('po nich', 4),
+    W('sprzątnięci', 3), W('do domu', 2),
+    W('cały squad zdjęty', 1),
+  ],
+  vehicle: [
+    W('bierzemy furkę', 5), W('siadaj, rotujemy', 5),
+    W('na pace, szybko', 3), W('wysiadka wysiadka', 4),
+    W('gaz do dechy i lecimy', 1), W('kto prowadzi?', 1),
+  ],
+  pullBack: [
+    W('cofaj cofaj', 5), W('odpuść to', 4),
+    W('wracaj do covera', 3), W('strefa nas zje, cofamy', 2),
+  ],
+};
+
+/* ═══════════════════════════════════════════
+   NARRATOR & SQUAD BANKS
+═══════════════════════════════════════════ */
+const NB = {
+  // land per location — more variety, no repeating template
+  land: [
+    W('Hot drop. Spokój: opcja niedostępna.', 3),
+    W('Squad na ziemi. Chaos za {dist} sekund.', 2),
+    W('Fort Lyndon przyjmuje kolejny squad.', 2),
+    W('{loc}. Zwykle tu są. Zazwyczaj to problem.', 2),
+    W('Lądowanie. Skrzynki, pozycja, fight. Prawdopodobnie w złej kolejności.', 1),
+    W('Strefa jeszcze daleko. Problemów w pobliżu: co najmniej pięciu.', 1),
+  ],
+  contact: [
+    W('Kontakt w sektorze.', 3), W('Wrogi squad wykryty.', 3),
+    W('Recon Drone aktywny — pozycje oznaczone.', 2),
+    W('Wróg zajmuje dach.', 1), W('Ruch na flance. Zaklinowanie możliwe.', 1),
+  ],
+  rotate: [
+    W('Ring zamyka się. Natychmiastowa rotacja.', 4),
+    W('Squad przemieszcza się do safe zone.', 2),
+    W('Strefa wymusza ruch przez otwarty teren.', 2),
+    W('Pojazd przejęty. Rotacja przyspiesza.', 2),
+    W('Decyzja: rotacja przed fightem. Kontrowersyjna.', 1),
+  ],
+  endgame: [
+    W('TOP 5 squads remaining.', 3),
+    W('Ostatnie starcie nadchodzi.', 2),
+    W('Ring mały, ego duże, amunicji nigdy dość.', 1),
+    W('Finałowa strefa. Każda głupia decyzja kosztuje double.', 1),
+  ],
+  vehicle: [
+    W('Furka przejęta. Styl gry: nieodpowiedzialny.', 2),
+    W('Silnik słychać w pół Fort Lyndon.', 1),
+    W('Rotacja przez środek mapy. Odważnie albo głupio.', 1),
+  ],
+};
+
+const SQUAD_OWN = [
+  W('{ownedLoc}', 5),
+  W('to jest {ownedLoc}', 4),
+  W('od tej sekundy {ownedLoc}', 2),
+  W('{ownedLoc}, nikt nam tego nie zabierze', 1),
+];
+
+/* ═══════════════════════════════════════════
+   FEED FLAVOR
+═══════════════════════════════════════════ */
+const FB = {
+  kill: {
+    m:  [W('// headshot {dist}m', 4), W('// ten co się wychylił', 3), W('// czysty kąt', 2), W('// jeszcze nie wiedział', 1), W('// solidna robota', 2)],
+    ml: [W('// snajper, {dist}m', 4), W('// dron spotted, KTS followup', 4), W('// wszedł z flanki', 2), W('// podjeżdżał za długo', 2)],
+    k:  [W('// rarytas. Kuba z killem!', 4), W('// zapisać datę', 2), W('// wyrzutnia nie trafiła UAV, trafiła człowieka', 3)],
+    ms: [W('// dojazd siadł', 4), W('// podjechał i zamknął', 3), W('// agresja legalna', 2), W('// flanka zadziałała', 2)],
+  },
+  death: {
+    m:  [W('// rzadki widok', 1)],
+    ml: [W('// poleciał za daleko bez callouta', 3), W('// za bardzo chciał akcji', 2)],
+    k:  [W('// znowu nie jego wina', 4), W('// broń była zła, oczywiście', 2), W('// ping, oczywiście', 2)],
+    ms: [W('// za bardzo podjechał', 4), W('// klasyk', 3), W('// serce chciało bardziej niż pozycja', 1), W('// flanka zbyt głęboka', 2)],
+  },
+  revive: {
+    k:  [W('// przerwa w zbieraniu skrzynek', 4), W('// ratownik mimo wszystko', 2)],
+    ml: [W('// jeszcze nie skończył wojny', 2)],
+    ms: [W('// support przypomniał sobie o defie', 1)],
+    m:  [W('// dowódca też podnosi', 1)],
+  },
+};
+
+/* ═══════════════════════════════════════════
+   PLAYER STATE
+═══════════════════════════════════════════ */
+const PSTATE = { m:'alive', ml:'alive', k:'alive', ms:'alive' };
+const resetPSTATE = () => Object.keys(PSTATE).forEach(p => PSTATE[p] = 'alive');
+
+/* ═══════════════════════════════════════════
+   EVENT FACTORIES
+═══════════════════════════════════════════ */
+const nm = cls => `<span class="nm ${cls}">${PL[cls]}</span>`;
+
+// Character-specific voice event with anti-repeat
+function vEv(who, pool, ctx = {}) {
+  const item = pwAR(VB[who]?.[pool], `${who}:${pool}`);
+  if (!item) return null;
+  const t = fill(item.text, ctx);
+  let toast = null;
+  if (pool === 'intro'  && t.includes('LETS GO'))             toast = { text:'LETS GO!',        color:'#66bb6a' };
+  if (pool === 'push'   && who === 'ms')                      toast = { text:'PODJEŻDŻAM!',     color:'#66bb6a' };
+  if (pool === 'flank'  && who === 'ms')                      toast = { text:'FLANKUJĘ!',       color:'#66bb6a' };
+  if (pool === 'react'  && who === 'ml' && t.includes('ned')) toast = { text:'NEDOBRE NOVYNKY', color:'#ef5350' };
+  if (pool === 'win'    && who === 'ms' && t.includes('JESZ'))toast = { text:'I JESZCZE RAZ!',  color:'#ffd54f' };
+  return { type:'voice', icon:'🎙️', text:`${nm(who)}: <span class="tx-dim">"${t}"</span>`, toast };
+}
+
+// General bank voice event (attributed to a specific speaker)
+function gvEv(who, pool, ctx = {}) {
+  const item = pwAR(GB[pool], `g:${pool}`);
+  if (!item) return null;
+  const t = fill(item.text, ctx);
+  let toast = null;
+  if (pool === 'answerImmediate' && t.includes('PRZED TOBĄ')) toast = { text:'PRZED TOBĄ!', color:'#ef5350' };
+  if (pool === 'panicOnMe')                                   toast = { text:'NA MNIE!',    color:'#ef5350' };
+  return { type:'voice', icon:'🎙️', text:`${nm(who)}: <span class="tx-dim">"${t}"</span>`, toast };
+}
+
+// Narrator event (anti-repeat, land shown max once per match)
+function nEv(pool, ctx = {}) {
+  if (pool === 'land' && S.landShown) return null;
+  const item = pwNAR(NB[pool], pool);
+  if (!item) return null;
+  if (pool === 'land') S.landShown = true;
+  return { type:'info', icon:'📡', text: fill(item.text, ctx) };
+}
+
+function kEv(who, ctx = {}) {
+  const e   = ename();
+  const suf = pw(FB.kill[who])?.text ?? '';
+  return { type:'kill', icon:'💀', text:`${nm(who)} → <span class="nm e">${e}</span> <span class="tx-dim">${fill(suf, ctx)}</span>`, stat:{who, s:'k'} };
+}
+
+function dEv(who, ctx = {}) {
+  const suf = pw(FB.death[who])?.text ?? '';
+  return { type:'death', icon:'💊', text:`${nm(who)} wyeliminowany. <span class="tx-dim">${fill(suf, ctx)}</span>`, stat:{who, s:'d'} };
+}
+
+function rEv(rev, tgt) {
+  const suf = pw(FB.revive[rev])?.text ?? '';
+  return { type:'revive', icon:'⚡', text:`${nm(rev)} podnosi ${nm(tgt)} <span class="tx-dim">${suf}</span>`, stat:{who:rev, s:'r'}, reviveTgt:tgt };
+}
+
+function ownEv(locKey) {
+  const item = pw(SQUAD_OWN);
+  const t    = fill(item.text, { loc: locKey });
+  return { type:'squad', icon:'🟣', text:`<span class="tx-gold">${t}</span>`, toast:{ text: lowned(locKey).toUpperCase().substring(0,22), color:'#ffd54f' } };
+}
+
+const locEv = k => ({ type:'info', icon:'🗺️', text:`Rotacja → <span class="tx-gold">${lname(k)}</span>`, loc:k });
+const sv    = (who, t, toast=null) => ({
+  type:'voice', icon:'🎙️',
+  text: who ? `${nm(who)}: <span class="tx-dim">"${t}"</span>` : `<span class="tx-dim">"${t}"</span>`,
+  toast,
+});
+
+/* ═══════════════════════════════════════════
+   GENERAL HELPER CHAINS
+   These add texture to existing scenes
+═══════════════════════════════════════════ */
+
+// Contact callout → optional "GDZIE?" → answer
+function contactChain(speaker, ctx = {}) {
+  const ev = [gvEv(speaker, 'contact', ctx)];
+  if (ch(.42)) {
+    const other = pickOther(speaker);
+    ev.push(gvEv(other, 'questionWhere'));
+    ev.push(gvEv(speaker, ch(.55) ? 'answerImmediate' : 'answerSpecific'));
+  }
+  return ev.filter(Boolean);
+}
+
+// Panic: someone overwhelmed → teammate responds
+function panicChain(who) {
+  const other = pickOther(who);
+  return f(
+    gvEv(who, 'panicOnMe'),
+    ch(.85) ? gvEv(other, 'going') : null,
+    ch(.3) ? gvEv(other, 'cantSee') : null,
+  );
+}
+
+// Optional post-kill reaction (25% chance)
+function postKillBanter(killer) {
+  if (!ch(.25)) return [];
+  const reactor = ch(.6) ? pickOther(killer) : killer;
+  return f(gvEv(reactor, 'reaction'));
+}
+
+// After revive: armor request chain (50% chance)
+function armorChain(who) {
+  if (!ch(.5)) return [];
+  const giver = pickOther(who);
+  return f(
+    gvEv(who, 'armorNeed'),
+    ch(.75) ? gvEv(giver, 'armorGive') : null,
+  );
+}
+
+// Squad wipe sequence (triggered by 4-kill counter)
+function squadWipeBanter(locKey) {
+  const speaker = pick(['m','ml','k','ms']);
+  return f(
+    { type:'squad', icon:'🟣', text:`<span class="tx-purple">SQUAD WIPE</span> — sektor oczyszczony` },
+    ch(.7) ? gvEv(speaker, 'postWipe') : null,
+    ch(.4) ? gvEv(pickOther(speaker), 'reaction') : null,
+    ownEv(locKey),
+  );
+}
+
+// Micro-fight flavor during active engagements (optional)
+function microFlavor(speaker) {
+  if (!ch(.3)) return [];
+  return [gvEv(speaker, 'microFight')];
+}
+
+/* ═══════════════════════════════════════════
+   SCENE GENERATORS
+═══════════════════════════════════════════ */
+
+/* ── MACIEK ── */
+function sMaciekSig(ctx) {
+  markScene('m_sig');
+  const ev = f(
+    sv('m', 'mam tu jednego…'),
+    kEv('m', ctx),
+    sv('m', '…leży'),
+    ...postKillBanter('m'),
+  );
+  // Chain into second kill 50%
+  if (ch(.5)) {
+    ev.push(...contactChain('m', ctx));
+    ev.push(kEv('m', ctx));
+    ev.push(...postKillBanter('m'));
+  }
+  return ev;
+}
+
+function sMaciekKill(ctx) {
+  markScene('m_kill');
+  return f(
+    ...contactChain('m', ctx),
+    kEv('m', ctx),
+    ch(.45) ? kEv('m', ctx) : null,   // double 45%
+    ...postKillBanter('m'),
+    ch(.2) ? vEv('ml','neutral') : null,
+  );
+}
+
+function sMaciekTriple(ctx) {
+  markScene('m_triple');
+  return f(
+    sv('m', 'mam tu jednego…'),
+    kEv('m', ctx),
+    sv('m', '…leży'),
+    ...contactChain('m', ctx),
+    kEv('m', ctx),
+    ch(.55) ? kEv('m', ctx) : null,
+    ch(.25) ? vEv('k','utility') : null,
+  );
+}
+
+function sMaciekPlan(ctx) {
+  markScene('m_plan');
+  return f(
+    vEv('m','plan', ctx),
+    ch(.25) ? vEv('k','introComment') : null,
+  );
+}
+
+/* ── MALINIAK ── */
+function sMalDrone(ctx) {
+  markScene('mal_drone');
+  return f(
+    vEv('ml','droneStart', ctx),
+    vEv('ml','droneSpot', ctx),
+    ...(ch(.5) ? contactChain('ml', ctx) : []),
+    kEv('ml', ctx),                       // always kills from drone
+    ch(.65) ? kEv('ml', ctx) : null,      // double 65%
+    ch(.3) ? kEv('ml', ctx) : null,       // triple 30%
+    ...postKillBanter('ml'),
+  );
+}
+
+function sMalPush(ctx) {
+  markScene('mal_push');
+  return f(
+    vEv('ml','push', ctx),
+    kEv('ml', ctx),
+    kEv('ml', ctx),                        // always double from push
+    ch(.4) ? kEv('ml', ctx) : null,        // triple 40%
+    ch(.3) ? vEv('m','surprisedApprove') : null,
+    ...postKillBanter('ml'),
+  );
+}
+
+function sMalSnipe(ctx) {
+  markScene('mal_snipe');
+  return f(
+    ...contactChain('ml', ctx),
+    kEv('ml', ctx),
+    ch(.55) ? kEv('ml', ctx) : null,
+    ch(.25) ? kEv('ml', ctx) : null,
+    ch(.3) ? vEv('m','contact', ctx) : null,
+    ...postKillBanter('ml'),
+  );
+}
+
+function sMalDeath(ctx) {
+  markScene('mal_death');
+  const rev     = ch(.55) ? 'k' : 'ms';
+  const nedobre = vEv('ml','react');
+  const death   = dEv('ml', ctx);
+  const seq = ch(.5)
+    ? [nedobre, death]          // nedobre BEFORE death (realized in flight)
+    : [death, nedobre];         // nedobre AFTER (posthumous classic)
+  return f(
+    ...seq,
+    ch(.5) ? vEv('k','reviveComplaint') : panicChain('ml')[0],
+    rEv(rev,'ml'),
+    ...armorChain('ml'),
+    ch(.25) ? vEv('m','react') : null,
+  );
+}
+
+function sMalBored() {
+  markScene('mal_bored');
+  return f(vEv('ml','neutral'), ch(.5) ? vEv('ml','neutral') : null);
+}
+
+/* ── MISIEK ── (push FIRST, warn SECOND — correct story order) */
+function sMisiekWarnFail(ctx) {
+  markScene('ms_warn_fail');
+  const rev = ch(.65) ? 'k' : 'ml';
+  return f(
+    vEv('ms','push'),               // Misiek announces first
+    vEv('m','warnMisiek'),          // Maciek reacts (too late)
+    dEv('ms', ctx),
+    vEv('ms','downedAfterWarn'),
+    ch(.6) ? vEv('m','deadpan') : null,
+    ch(.35) ? vEv(rev,'reviveComplaint') : null,
+    rEv(rev,'ms'),
+    ...armorChain('ms'),
+  );
+}
+
+function sMisiekWarnSuccess(ctx) {
+  markScene('ms_warn_suc');
+  const ev = f(
+    vEv('ms','push'),               // Misiek announces first
+    vEv('m','warnMisiek'),          // Maciek reacts (too late — it worked!)
+    kEv('ms', ctx),
+    vEv('ms','pushSuccess'),
+    ch(.5) ? vEv('m','surprisedApprove') : null,
+    ch(.35) ? vEv('ml','hype') : null,
+  );
+  if (ch(.35)) { ev.push(kEv('ms', ctx)); if (ch(.5)) ev.push(vEv('ms','pushSuccess')); }
+  return ev;
+}
+
+function sMisiekDieWithKill(ctx) {
+  markScene('ms_die_kill');
+  const rev = ch(.6) ? 'k' : 'ml';
+  return f(
+    vEv('ms','push'),               // Misiek first
+    vEv('m','warnMisiek'),          // Maciek warns
+    kEv('ms', ctx),
+    dEv('ms', ctx),
+    sv('ms','LEŻĘ! ale kil mam!'),
+    rEv(rev,'ms'),
+  );
+}
+
+function sMisiekSoloFail(ctx) {
+  markScene('ms_solo_fail');
+  return f(
+    vEv('ms','push'),
+    dEv('ms', ctx),
+    vEv('ms','downed'),
+    ch(.45) ? vEv('k','reviveComplaint') : null,
+    rEv(ch(.6)?'k':'ml','ms'),
+    ...armorChain('ms'),
+  );
+}
+
+function sMisiekSoloKill(ctx) {
+  markScene('ms_solo_kill');
+  if (PSTATE.ms !== 'alive') return sMaciekKill(ctx);
+  const ev = f(vEv('ms','push'), kEv('ms', ctx));
+  if (ch(.6)) ev.push(vEv('ms','pushSuccess'));
+  if (ch(.35)) { ev.push(kEv('ms', ctx)); if (ch(.5)) ev.push(vEv('ms','pushSuccess')); }
+  if (ch(.3)) ev.push(vEv('ml','hype'));
+  if (ch(.2)) ev.push(vEv('m','surprisedApprove'));
+  return ev;
+}
+
+function sMisiekFlank(ctx) {
+  markScene('ms_flank');
+  if (PSTATE.ms !== 'alive') return sMaciekKill(ctx);
+  const ev = f(vEv('ms','flank'));
+  if (ch(.55)) {
+    ev.push(kEv('ms', ctx));
+    if (ch(.55)) ev.push(vEv('ms','pushSuccess'));
+    if (ch(.35)) ev.push(kEv('ms', ctx));
+    if (ch(.25)) ev.push(vEv('m','surprisedApprove'));
+    ev.push(...postKillBanter('ms'));
+  } else {
+    ev.push(dEv('ms', ctx));
+    ev.push(vEv('ms','downed'));
+    ev.push(rEv(ch(.6)?'k':'ml','ms'));
+    ev.push(...armorChain('ms'));
+  }
+  return ev;
+}
+
+function sMisiekHotStreak(ctx) {
+  markScene('ms_hot');
+  if (PSTATE.ms !== 'alive') return sMaciekTriple(ctx);
+  // Reduced: 2 kills guaranteed, 3rd only 35%
+  return f(
+    vEv('ms','push'), kEv('ms',ctx), vEv('ms','pushSuccess'),
+    kEv('ms',ctx), vEv('ms','pushSuccess'),
+    ch(.35) ? kEv('ms',ctx) : null,
+    vEv('ml','hype'), vEv('m','surprisedApprove'),
+  );
+}
+
+function sMisiekAmmo() {
+  markScene('ms_ammo');
+  return f(vEv('k','utility'), vEv('ms','support'), ch(.3)?vEv('m','react'):null);
+}
+
+/* ── KUBA ── */
+function sKubaLoot(ctx) {
+  markScene('k_loot');
+  if (PSTATE.k !== 'alive') return f(vEv('k','reviveComplaint'), rEv(ch(.5)?'ms':'ml','k'));
+  return f(vEv('k','loot',ctx), ch(.35)?vEv('k','utility'):null);
+}
+
+function sKubaFrust(ctx) {
+  markScene('k_frust');
+  const ev = f(dEv('k',ctx), vEv('k','frustration'), ch(.45)?vEv('k','frustration'):null);
+  ev.push(...f(rEv(ch(.5)?'ms':'ml','k'), ch(.3)?vEv('k','utility'):null));
+  return ev;
+}
+
+function sKubaKill(ctx) {
+  markScene('k_kill');
+  const ev = f(ch(.3)?vEv('k','utility'):null, kEv('k',ctx));
+  if (ch(.35)) ev.push(kEv('k', ctx));     // double 35%
+  if (ch(.15)) ev.push(kEv('k', ctx));     // triple 15% (rocket)
+  ev.push(vEv('k','win'));
+  ev.push(...f(ch(.4)?vEv('ml','hype'):null, ch(.3)?vEv('ms','intro'):null));
+  return ev;
+}
+
+/* ── GENERAL CONTACT FIGHT scene ── */
+function sGeneralContactFight(ctx) {
+  markScene('g_contact');
+  const speaker = pick(['m','ml','ms']);
+  return f(
+    ...contactChain(speaker, ctx),
+    ...microFlavor(pickOther(speaker)),
+    ch(.5) ? kEv(speaker, ctx) : null,
+    ...postKillBanter(speaker),
+  );
+}
+
+/* ═══════════════════════════════════════════
+   FIGHT POOL
+   Maciek: sig(9)+kill(7)+triple(5) = 21 → ~10 kills/match
+   Maliniak: drone(8)+push(7)+snipe(5) = 20 → ~8-10 kills/match
+   Misiek: warn_suc(3)+solo_kill(3)+flank(3)+hot(1) = 10 kill-prone → ~5-8
+   Kuba: k_kill(3) → ~2-4
+═══════════════════════════════════════════ */
+const FIGHT_POOL = [
+  { id:'m_sig',        weight:9,  fn: sMaciekSig       },
+  { id:'m_kill',       weight:7,  fn: sMaciekKill       },
+  { id:'m_triple',     weight:5,  fn: sMaciekTriple     },
+  { id:'m_plan',       weight:2,  fn: sMaciekPlan       },
+  { id:'ms_warn_fail', weight:3,  fn: sMisiekWarnFail   },
+  { id:'ms_solo_fail', weight:2,  fn: sMisiekSoloFail   },
+  { id:'ms_warn_suc',  weight:3,  fn: sMisiekWarnSuccess},
+  { id:'ms_solo_kill', weight:3,  fn: sMisiekSoloKill   },
+  { id:'ms_flank',     weight:3,  fn: sMisiekFlank      },
+  { id:'ms_hot',       weight:1,  fn: sMisiekHotStreak  },
+  { id:'ms_die_kill',  weight:2,  fn: sMisiekDieWithKill},
+  { id:'ms_ammo',      weight:1,  fn: sMisiekAmmo       },
+  { id:'mal_drone',    weight:8,  fn: sMalDrone         },
+  { id:'mal_push',     weight:7,  fn: sMalPush          },
+  { id:'mal_snipe',    weight:5,  fn: sMalSnipe         },
+  { id:'mal_death',    weight:2,  fn: sMalDeath         },
+  { id:'mal_bored',    weight:1,  fn: sMalBored         },
+  { id:'k_loot',       weight:3,  fn: sKubaLoot         },
+  { id:'k_frust',      weight:2,  fn: sKubaFrust        },
+  { id:'k_kill',       weight:3,  fn: sKubaKill         },
+  { id:'g_contact',    weight:3,  fn: sGeneralContactFight },
+];
+
+function genFightScene(ctx) {
+  const avail = FIGHT_POOL.filter(g => !wasRecent(g.id));
+  const pool  = avail.length >= 7 ? avail : FIGHT_POOL;
+  return pw(pool).fn(ctx);
+}
+
+/* ═══════════════════════════════════════════
+   GAME STATE
+═══════════════════════════════════════════ */
+const S = {
+  pending:[], phase:null, phaseIdx:0, matchSeq:[],
+  sceneCount:0, sceneTarget:0,
+  currentLoc:'golf', matchNum:1,
+  landShown:false, killsInPhase:0,
+};
+
+const TARGETS = { intro:[2,3], fight:[5,9], rotate:[1,2], endgame:[3,5] };
+
+function genMatchSeq() {
+  const all  = ['golf','our_radars','their_radars','build','lighthouse','city'];
+  const loc1 = ch(.6) ? 'golf' : pick(all.filter(l => l !== 'golf'));
+  const loc2 = pick(all.filter(l => l !== loc1));
+  return [
+    { type:'intro',   loc:loc1 },
+    { type:'fight',   loc:loc1 },
+    { type:'rotate',  toLoc:loc2 },
+    { type:'fight',   loc:loc2 },
+    { type:'endgame', loc:loc2 },
+  ];
+}
+
+function initPhase() {
+  const p = S.matchSeq[S.phaseIdx];
+  S.phase = p; S.sceneCount = 0;
+  const [a, b] = TARGETS[p.type] ?? [3,5];
+  S.sceneTarget = rand(a, b);
+  if (p.loc) { S.currentLoc = p.loc; setLocUI(p.loc); }
+  resetPSTATE();
+  S.killsInPhase = 0;
+}
+
+function advancePhase() {
+  S.phaseIdx++;
+  if (S.phaseIdx < S.matchSeq.length) initPhase();
+}
+
+/* ═══════════════════════════════════════════
+   PHASE SCENE GENERATORS
+═══════════════════════════════════════════ */
+function genIntroScene(ctx) {
+  // landShown prevents double narrator, Kuba uses introComment (no loot!)
+  if (!S.landShown) {
+    return pick([
+      () => f(nEv('land',ctx), vEv('ms','intro'), vEv('ml','neutral')),
+      () => f(nEv('land',ctx), vEv('m','intro'), vEv('k','introComment')),
+      () => f(nEv('land',ctx), vEv('m','intro'), vEv('ms','intro')),
+    ])();
+  } else {
+    return pick([
+      () => f(vEv('m','plan',ctx), vEv('ms','intro')),
+      () => f(vEv('ms','intro'), vEv('ml','neutral'), vEv('k','introComment')),
+      () => f(vEv('m','intro'), vEv('ml','neutral')),
+    ])();
+  }
+}
+
+function genRotateScene() {
+  const toLoc = S.phase.toLoc ?? S.currentLoc;
+  return pick([
+    () => f(nEv('rotate'), vEv('m','plan',{loc:toLoc}), locEv(toLoc), vEv('k','utility')),
+    () => f(vEv('m','plan',{loc:toLoc}), gvEv(pick(['ml','ms']),'vehicle'), locEv(toLoc)),
+    () => f(nEv('rotate'), locEv(toLoc), vEv('k','loot')),
+    () => f(nEv('vehicle'), locEv(toLoc), vEv('m','plan',{loc:toLoc})),
+  ])();
+}
+
+function genEndgameScene(ctx) {
+  return pick([sMaciekSig, sMaciekTriple, sMisiekWarnFail, sMisiekSoloKill, sMalPush, sMalDrone, sMisiekWarnSuccess, sMisiekFlank])(ctx);
+}
+
+/* ═══════════════════════════════════════════
+   PHASE TRANSITIONS
+═══════════════════════════════════════════ */
+function genTransition() {
+  if (S.phase.type === 'fight') {
+    // Squad wipe is now triggered by kill counter, not here
+    // This just wraps up the fight narrative
+    return f(vEv('m','win'), ch(.4)?vEv('ml','win'):null);
+  }
+  if (S.phase.type === 'endgame') {
+    if (ch(.55)) {
+      return f(
+        { type:'squad', icon:'🏆', text:`<span class="tx-gold">VICTORY — #1 // REDSEC TASK FORCE WINS</span>` },
+        vEv('ms','win'), vEv('ml','win'), vEv('k','win'), vEv('m','win'),
+        { type:'info', icon:'✈️', text:`Nowy mecz. <span class="tx-gold">Ponowne lądowanie...</span>`, toast:{text:'I JESZCZE RAZ!',color:'#ffd54f'}, newMatch:true },
+      );
+    } else {
+      return f(
+        { type:'squad', icon:'💔', text:`<span class="tx-kill">WYELIMINOWANI — TOP 5 FINISH</span>` },
+        vEv('k','frustration'),
+        ch(.5) ? vEv('ml','react') : vEv('ms','downed'),
+        vEv('m','react'),
+        { type:'info', icon:'✈️', text:`Nowy mecz. <span class="tx-gold">Ponowne lądowanie...</span>`, newMatch:true },
+      );
+    }
+  }
+  if (S.phase.type === 'intro') return f(nEv('contact', {loc:S.currentLoc}));
+  return [];
+}
+
+/* ═══════════════════════════════════════════
+   MAIN ENGINE
+═══════════════════════════════════════════ */
+function nextEvent() {
+  if (S.pending.length > 0) return S.pending.shift();
+
+  if (S.sceneCount >= S.sceneTarget) {
+    const trans = genTransition();
+    S.pending.push(...trans);
+    advancePhase();
+    return nextEvent();
+  }
+
+  const ctx = { loc: S.currentLoc };
+  let scene;
+  const pt = S.phase?.type;
+  if      (pt === 'intro')   scene = genIntroScene(ctx);
+  else if (pt === 'fight')   scene = genFightScene(ctx);
+  else if (pt === 'rotate')  scene = genRotateScene();
+  else if (pt === 'endgame') scene = genEndgameScene(ctx);
+  else                        scene = [nEv('contact', ctx)];
+
+  S.sceneCount++;
+  if (!scene?.length) scene = [{ type:'info', icon:'📡', text:'Kontakt w sektorze.' }];
+  S.pending.push(...scene.slice(1));
+  return scene[0];
+}
+
+/* ═══════════════════════════════════════════
+   STATS
+═══════════════════════════════════════════ */
+const stats = { m:{k:0,d:0,r:0}, ml:{k:0,d:0,r:0}, k:{k:0,d:0,r:0}, ms:{k:0,d:0,r:0} };
+
+function bumpStat(who, s) {
+  if (!stats[who]) return;
+  stats[who][s]++;
+  const el = document.getElementById(`s-${who}-${s}`);
+  if (!el) return;
+  el.textContent = stats[who][s];
+  el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+  setTimeout(() => el.classList.remove('bump'), 200);
+}
+
+function resetStats() {
+  ['m','ml','k','ms'].forEach(p => {
+    stats[p] = {k:0,d:0,r:0};
+    ['k','d','r'].forEach(s => { const el = document.getElementById(`s-${p}-${s}`); if (el) el.textContent='0'; });
+  });
+}
+
+/* ═══════════════════════════════════════════
+   DOM + RENDER
+═══════════════════════════════════════════ */
+let evCount = 0, gameTime = 0;
+const pad  = n => String(n).padStart(2,'0');
+const fmt  = s => `${pad(Math.floor(s/60))}:${pad(s%60)}`;
+
+function setLocUI(key) {
+  S.currentLoc = key;
+  const loc = LOCS[key]; if (!loc) return;
+  document.getElementById('loc-name').textContent = loc.name;
+  document.getElementById('loc-sub').textContent  = loc.sub;
+}
+
+function showToast(text, color) {
+  const t = document.getElementById('toast');
+  t.textContent = text;
+  t.style.borderColor = color; t.style.color = color;
+  t.style.boxShadow   = `0 0 60px ${color}55`;
+  t.classList.add('show');
+  clearTimeout(t._tid);
+  t._tid = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+function renderEvent(ev) {
+  if (ev.type === '_sep') {
+    const sep = document.createElement('div');
+    sep.className = 'match-sep';
+    sep.textContent = `─── MECZ #${ev.n} ───`;
+    document.getElementById('feed').insertBefore(sep, document.getElementById('feed').firstChild);
+    return;
+  }
+  evCount++; gameTime += rand(3,16);
+  document.getElementById('feed-count').textContent = evCount + ' EVENTS';
+  const row = document.createElement('div');
+  row.className = `frow ${ev.type} flash`;
+  row.innerHTML = `<div class="frow-time">${fmt(gameTime)}</div><div class="frow-icon">${ev.icon}</div><div class="frow-body">${ev.text}</div>`;
+  document.getElementById('feed').insertBefore(row, document.getElementById('feed').firstChild);
+  setTimeout(() => row.classList.remove('flash'), 400);
+}
+
+function applyEvent(ev) {
+  if (ev.stat) {
+    bumpStat(ev.stat.who, ev.stat.s);
+    if (ev.stat.s === 'd') PSTATE[ev.stat.who] = 'downed';
+
+    // Squad Wipe: every 4 kills in a fight/endgame phase
+    if (ev.stat.s === 'k' && (S.phase?.type === 'fight' || S.phase?.type === 'endgame')) {
+      S.killsInPhase++;
+      if (S.killsInPhase % 4 === 0) {
+        S.pending.push(...squadWipeBanter(S.currentLoc));
+      }
+    }
+  }
+  if (ev.reviveTgt) PSTATE[ev.reviveTgt] = 'alive';
+  if (ev.loc)       setLocUI(ev.loc);
+  if (ev.toast)     showToast(ev.toast.text, ev.toast.color);
+  if (ev.newMatch)  setTimeout(startNewMatch, 700);
+}
+
+function startNewMatch() {
+  resetStats(); resetPSTATE();
+  evCount = 0; gameTime = 0;
+  document.getElementById('feed-count').textContent = '0 EVENTS';
+  document.getElementById('feed').innerHTML = '';
+  S.matchNum++;
+  S.matchSeq = genMatchSeq(); S.phaseIdx = 0; S.pending = [];
+  S.landShown = false; S.killsInPhase = 0;
+  initPhase();
+  setLocUI(S.currentLoc);
+  document.getElementById('match-label').textContent = `MATCH #${S.matchNum}`;
+  renderEvent({ type:'_sep', n: S.matchNum });
+}
+
+function handleClick() {
+  const ev = nextEvent(); if (!ev) return;
+  applyEvent(ev); renderEvent(ev);
+}
+
+function hardReset() {
+  resetStats(); resetPSTATE();
+  evCount = 0; gameTime = 0;
+  document.getElementById('feed').innerHTML = '';
+  document.getElementById('feed-count').textContent = '0 EVENTS';
+  S.matchNum = 1; S.matchSeq = genMatchSeq(); S.phaseIdx = 0; S.pending = [];
+  S.landShown = false; S.killsInPhase = 0;
+  initPhase(); setLocUI(S.currentLoc);
+  document.getElementById('match-label').textContent = 'MATCH #1';
+}
+
+/* ═══ INIT ═══ */
+S.matchSeq = genMatchSeq();
+initPhase();
+
+document.addEventListener('keydown', e => {
+  if (['Space','ArrowRight','Enter'].includes(e.code)) { e.preventDefault(); handleClick(); }
+});
+</script>
+</body>
+</html>
